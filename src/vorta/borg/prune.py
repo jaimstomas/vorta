@@ -3,13 +3,21 @@ from .borg_thread import BorgThread
 
 class BorgPruneThread(BorgThread):
 
+    def log_event(self, msg):
+        self.app.backup_log_event.emit(msg)
+
     def started_event(self):
-        self.updated.emit('Pruning started')
+        self.app.backup_started_event.emit()
+        self.app.backup_log_event.emit('Pruning old snapshots..')
+
+    def finished_event(self, result):
+        self.app.backup_finished_event.emit(result)
+        self.result.emit(result)
+        self.app.backup_log_event.emit('Pruning done.')
 
     @classmethod
-    def prepare(cls):
-        profile = cls.profile()
-        ret = super().prepare()
+    def prepare(cls, profile):
+        ret = super().prepare(profile)
         if not ret['ok']:
             return ret
         else:
